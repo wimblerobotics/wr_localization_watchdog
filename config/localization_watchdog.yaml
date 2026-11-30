@@ -1,0 +1,127 @@
+# Copyright 2026 Wimble Robotics
+# SPDX-License-Identifier: Apache-2.0
+#
+# Every parameter of localization_watchdog, set to the node's defaults.
+# Copy this file into your robot's bringup package and change the
+# "YOUR ROBOT" section; the rest are tuned values that usually work as is.
+# docs/PARAMETERS.md explains each one, docs/HOW_IT_WORKS.md the design.
+#
+# Angles are radians, variances are squared (m^2, rad^2).
+
+localization_watchdog:
+  ros__parameters:
+    # ---------------------------------------------------------------- YOUR ROBOT
+    odom_topic: /odom                 # fused odometry (EKF), or wheel odometry
+    wheel_odom_topic: ''              # raw wheel odometry, e.g. /diff_drive_controller/odom
+    heading_gyro_topic: ''            # sensor_msgs/Imu with a gyro, e.g. /imu/data
+    # IMUs watched for collision shocks. An empty list cannot be written in a
+    # ROS parameter file, so leave this commented out to disable shock checks.
+    # imu_topics: ['/imu/data']
+    visual_odom_topic: ''             # optional; only reported in diagnostics
+    amcl_pose_topic: /amcl_pose
+    scan_topic: /scan                 # the scan AMCL uses
+    map_topic: /map
+    base_frame: base_link
+    nomotion_update_service: /request_nomotion_update   # Nav2 AMCL's service
+    # Every action that can move the base; goals are cancelled during recovery.
+    # Add /dock_robot (opennav_docking) or your own actions here.
+    cancel_actions: ['/navigate_to_pose', '/navigate_through_poses']
+    hardware_id: robot                # DiagnosticStatus.hardware_id
+    # Lidar pose in base_frame, used only if TF cannot provide it.
+    fallback_scan_x_m: 0.0
+    fallback_scan_y_m: 0.0
+    fallback_scan_yaw_rad: 0.0
+
+    # ---------------------------------------------------------- jump detection
+    max_localization_residual_m: 0.40     # AMCL step vs odometry step
+    max_localization_residual_rad: 0.349066   # 20 deg
+    max_odom_step_m: 0.15                 # impossible odometry step
+    max_odom_step_rad: 0.349066           # 20 deg
+    max_odom_speed_mps: 0.80              # faster than the robot can drive
+    max_odom_yaw_rate_rps: 2.5
+
+    # ------------------------------------------------------- collision (IMU)
+    imu_accel_residual_mps2: 4.0          # |accel| - g
+    imu_angular_speed_rps: 3.5
+    imu_trigger_samples: 3                # consecutive samples above threshold
+    imu_sample_gap_s: 0.10
+    shock_verify_delay_s: 1.0             # a shock only starts a scan check
+    shock_verify_window_s: 4.0
+    shock_verify_period_s: 0.5
+    shock_trigger_count: 2                # displaced fits within the window
+
+    # ------------------------------------------------------- AMCL covariance
+    high_position_variance: 0.25          # 0.5 m stddev
+    high_yaw_variance: 0.121847           # (20 deg)^2
+    high_covariance_duration_s: 3.0
+    trusted_position_variance: 0.04       # 0.2 m: tighter poses become anchors
+    trusted_yaw_variance: 0.068539        # (15 deg)^2
+
+    # ------------------------------------------------------ scan / map check
+    scan_fit_enabled: true
+    scan_fit_tolerance_m: 0.10            # a beam "hits" within this of an edge
+    scan_fit_min_deficit: 0.15            # better fit by this much ...
+    scan_fit_min_offset_m: 0.15           # ... at least this far away = displaced
+    scan_fit_window_m: 0.30
+    scan_fit_monitor_period_s: 2.0
+    scan_fit_monitor_trigger_count: 3
+
+    # ------------------------------------------------------ heading gyro
+    heading_disagreement_rad: 0.523599    # 30 deg gyro vs wheels
+    heading_disagreement_decay_s: 30.0
+    heading_fit_min_fraction: 0.45        # ... ignored while the scan fits AMCL
+    heading_fit_max_dyaw_rad: 0.087266    # 5 deg
+    anchor_max_disagreement_rad: 0.174533 # 10 deg
+    gyro_bias_time_constant_s: 20.0
+
+    # ------------------------------------------------------ seeding
+    seed_settle_timeout_s: 3.0            # wait this long for still and level
+    level_tilt_rad: 0.069813              # 4 deg
+    stationary_linear_mps: 0.03
+    stationary_angular_rps: 0.05
+    initial_pose_xy_stddev_m: 0.30
+    initial_pose_yaw_stddev_rad: 0.261799 # 15 deg
+    seed_drift_fraction: 0.10             # stddev grows 10 % of the travel
+    seed_gyro_yaw_drift_fraction: 0.03
+    max_seed_xy_stddev_m: 1.0
+    max_seed_yaw_stddev_rad: 0.785398     # 45 deg
+    max_seed_attempts: 3
+    cancel_delay_s: 0.25
+    nomotion_update_period_s: 0.5
+
+    # ------------------------------------------------------ convergence
+    recovery_minimum_s: 2.0
+    recovery_position_variance: 0.0225    # 0.15 m
+    recovery_yaw_variance: 0.068539       # (15 deg)^2
+    recovery_stable_samples: 5
+    recovery_fit_period_s: 1.0
+    recovery_fit_samples: 3
+    recovery_fit_max_deficit: 0.08
+    recovery_fit_min_fraction: 0.25
+    recovery_fit_max_position_stddev_m: 0.35
+    recovery_fit_max_yaw_stddev_rad: 0.436332     # 25 deg
+    recovery_fit_max_seed_yaw_error_rad: 0.349066 # 20 deg
+    local_recovery_timeout_s: 8.0
+
+    # ------------------------------------------------------ wr_where_am_i
+    global_seed_enabled: true
+    global_seed_topic: /where_am_i/status
+    where_am_i_guess_service: /where_am_i/guess
+    global_seed_min_fit: 0.60
+    global_seed_min_margin: 0.10
+    global_seed_count: 2
+    global_seed_agree_m: 0.30
+    global_seed_agree_rad: 0.261799       # 15 deg
+    global_seed_xy_stddev_m: 0.15
+    global_seed_yaw_stddev_rad: 0.087266  # 5 deg
+    global_seed_cooldown_s: 30.0
+    where_am_i_veto_age_s: 25.0
+    where_am_i_veto_distance_m: 0.5
+    verify_period_s: 2.0
+    verify_max_checks: 3
+    verify_timeout_s: 30.0
+    verify_request_timeout_s: 5.0
+    verify_cooldown_s: 60.0
+
+    # ------------------------------------------------------ operator poses
+    external_pose_grace_s: 3.0
